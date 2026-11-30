@@ -1,0 +1,31 @@
+种马推荐（离线页面）
+====================
+
+怎么用
+1. 双击 stud_ranker.html，用 Chrome / Edge 打开。
+2. 点「选择文件」，选小黑板（URA 插件）数据目录下的 trained_chara.json：
+   <小黑板数据目录>\PluginData\WinSaddleAnalyzer\trained_chara.json
+   （小黑板设置里能查看数据目录；页面工具栏下方也有这行提示）
+3. 选比赛与跑法，页面自动重算并刷新表格，不需要点计算。
+
+表格说明
+- 推荐分：按「赛道档位 + 马身收益 + 适性」算出的种马推荐分，越大越好。
+- 评分：游戏内综合评分；胜鞍：本体 win_saddle_id_array 的元素个数。
+- 马娘：三行显示 名字 / [胜负服名] / 育成日期。
+- 因子按三行排列：蓝/红/绿、剧本/比赛/觉醒、白；每行分本体与祖辈。
+  白因子、比赛因子、觉醒因子的祖辈默认折叠，点「展开祖辈 N 项」查看。
+  祖辈因子合并去重后按 factor_id 升序。
+- 命中项按档位着色：S 金、A 蓝、B 绿、C 灰、适性 青；未命中只有类别外框。
+- 组标题：蓝/红/绿/剧本显示总星数（如 18★），比赛/觉醒/白显示个数。
+
+数据来源
+- 技能档位、期望马身、站点评分：Ebot 站点的种马工具 https://www.shadysidedev.cn/stud.html（shadysidedev.cn）v0.11.357。
+- 口径：网站种马工具不包含绿因子（继承固有）推荐。
+- 种马因子与技能：小黑板（URA 插件）导出的本地缓存。
+
+更新
+站点改版或小黑板数据更新后，本页内嵌的参考数据会过时，必须重新生成：
+  node temp\build_course_factor.cjs
+  node temp\build_champion_meeting.cjs --fetch
+  node temp\make_stud_page.cjs
+生成后把 temp\out\stud_ranker.html 覆盖到本目录。

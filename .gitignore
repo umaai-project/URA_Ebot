@@ -1,0 +1,4 @@
+temp/
+chrome-profile*/
+*.log
+*.tmp
