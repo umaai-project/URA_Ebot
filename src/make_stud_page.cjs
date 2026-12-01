@@ -24,12 +24,16 @@ const NOTE = [
 ].join('');
 
 const json = JSON.stringify(DATA).replace(/</g, '\\u003c');
+const p2 = (n) => String(n).padStart(2, '0');
+const now = new Date();
+const stamp = now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()) + ' ' + p2(now.getHours()) + ':' + p2(now.getMinutes());
+const title = '种马推荐 · ' + DATA.meta.sourceVersion + ' · 打包 ' + stamp;
 return [
   '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
   '<meta name="viewport" content="width=device-width,initial-scale=1">',
-  '<title>种马推荐 · Ebot</title><style>', css, '</style></head><body><div class="wrap">',
+  '<title>' + title + '</title><style>', css, '</style></head><body><div class="wrap">',
   '<header><div>',
-  '<h1>种马推荐</h1>',
+  '<h1>种马推荐<small>' + DATA.meta.sourceVersion + ' · 打包 ' + stamp + '</small></h1>',
   '<div class="bar">',
   '<label>种马信息<input type="file" id="file" accept=".json"></label>',
   '<label>比赛<select id="course"></select></label>',
