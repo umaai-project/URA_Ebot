@@ -4,7 +4,7 @@
 
 ## 目录
 
-- `docs/` 长期文档：`设计与开发计划.md`（定稿）、`HANDOFF.md`（交接）
+- `docs/` 长期文档：`设计与开发计划.md`（设计定稿）、`ARCHITECTURE.md`（代码结构与打包/更新流程）、`HANDOFF.md`（交接与未完成项）
 - `src/` 最终版代码：构建脚本、CLI、页面源码（`stud_app.css/js`）、发布脚本 `release.cjs`、使用说明模板
 - `dist/` 发布包：`stud_ranker.html` 与 `使用说明.txt`，由 `node src/release.cjs` 生成，不手改
 - `temp/` 只放临时数据：`web/` 站点原始数据、`out/` 中间产物（`.br`、CSV、截图）与浏览器临时 profile

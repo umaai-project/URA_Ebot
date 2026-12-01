@@ -4,6 +4,7 @@
 //        temp/out/skill_course_factor.br（取最近大赛赛道清单与版本）
 // 输出：temp/out/skill_champion_meeting.br
 // 用法：node temp/build_champion_meeting.cjs [--fetch] [--json]
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const fs = require('fs');
 const zlib = require('zlib');
 const crypto = require('crypto');
@@ -32,8 +33,6 @@ if (!cids.length) die(4, 'upcoming 为空，无法确定大赛赛道');
 // 2) 抓取（可选）
 async function fetchOne(cid) {
   const url = 'https://www.shadysidedev.cn/db/' + cid + '.js';
-  const { Agent, setGlobalDispatcher } = require('undici');
-  setGlobalDispatcher(new Agent({ connect: { rejectUnauthorized: false } }));
   const res = await fetch(url);
   if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + url);
   const txt = await res.text();

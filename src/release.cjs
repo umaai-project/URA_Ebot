@@ -14,6 +14,7 @@ const run = (file, args) => {
   execFileSync(process.execPath, [path.join(SRC, file)].concat(args || []), { stdio: 'inherit', cwd: ROOT });
 };
 
+if (fetch) run('fetch_site.cjs');
 run('build_course_factor.cjs');
 run('build_champion_meeting.cjs', fetch ? ['--fetch'] : []);
 run('make_stud_page.cjs');

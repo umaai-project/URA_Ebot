@@ -12,15 +12,17 @@ const TEMP = path.join(ROOT, 'temp');
 const p = (f) => path.join(TEMP, f);
 const need = (f) => { if (!fs.existsSync(p(f))) { console.error('缺少输入文件: ' + p(f)); process.exit(2); } };
 
-need('web/d11srt031zq9.js'); need('web/shot_data.json');
+need('web/manifest.json'); need('web/db_sim.json');
 
-const spSrc = fs.readFileSync(p('web/d11srt031zq9.js'), 'utf8');
+const man = JSON.parse(fs.readFileSync(p('web/manifest.json'), 'utf8'));
+if (!man.files || !man.files.spData) { console.error('manifest.json 缺少 files.spData，先跑 node src/fetch_site.cjs'); process.exit(2); }
+const spSrc = fs.readFileSync(p('web/' + man.files.spData), 'utf8');
 const sb = { console }; sb.self = sb;
 vm.createContext(sb);
 vm.runInContext(spSrc, sb, { timeout: 120000 });
 const sp = sb.EBD.spData;
-const D = JSON.parse(fs.readFileSync(p('web/shot_data.json'), 'utf8'));
-const ref = fs.existsSync(p('web/db_sim.json')) ? (JSON.parse(fs.readFileSync(p('web/db_sim.json'), 'utf8')).ref || {}) : {};
+const fac = man.fac || {};
+const ref = JSON.parse(fs.readFileSync(p('web/db_sim.json'), 'utf8')).ref || {};
 
 const keep = sp.up.map((u) => u[0]);
 const courses = sp.courses.filter((c) => keep.includes(c[0]));
@@ -29,8 +31,7 @@ if (missing.length) { console.error('up 中的赛道缺少 per/courses: ' + miss
 
 const per = {};
 for (const c of keep) per[c] = sp.per[c];
-const factors = {};
-for (const [n, v] of Object.entries(D.fac)) factors[n] = v[0];
+const factors = fac;
 
 const pkg = {
   meta: {
@@ -42,7 +43,7 @@ const pkg = {
     upcoming: sp.up.map((u) => ({ courseId: u[0], meeting: u[1], raceDate: u[2], entryDate: u[3], kind: u[4], ref: ref[u[0]] ?? null })),
     note: '只包含最近大赛赛道；per.t/k/r 为 457 技能×4 跑法'
   },
-  courses, skills: sp.skills, per, gates: sp.gates, inhIds: D.inhIds || [], factors
+  courses, skills: sp.skills, per, gates: sp.gates, inhIds: man.inhIds || [], factors
 };
 
 const json = JSON.stringify(pkg);
