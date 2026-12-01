@@ -26,7 +26,7 @@
   });
 
   var el = function (id) { return document.getElementById(id); };
-  var state = { chara: null, cid: D.courses[0][0], style: 1, top: 20 };
+  var state = { chara: null, cid: D.courses[0][0], style: 1, top: 20, minSaddle: 20 };
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]; }); }
   function tierOf(sid, style) { var i = skillIndex.get(skillNames.get(sid)); if (i == null) return '-'; return D.per[state.cid].t[i * 4 + style]; }
@@ -187,11 +187,13 @@
       return;
     }
     var t0 = performance.now();
-    var rows = state.chara.map(function (c) { return { c: c, r: scoreTrack(c) }; });
+    var eligible = state.minSaddle == null ? state.chara : state.chara.filter(function (c) { return (c.win_saddle_id_array || []).length >= state.minSaddle; });
+    var rows = eligible.map(function (c) { return { c: c, r: scoreTrack(c) }; });
     rows.sort(function (a, b) { return b.r.total - a.r.total || b.c.rank_score - a.c.rank_score; });
     var top = rows.slice(0, state.top);
     render(top);
-    el('status').textContent = statusWithCache('已重新计算 ' + state.chara.length + ' 匹 · ' + Math.round(performance.now() - t0) + ' ms · 显示前 ' + top.length);
+    var scope = state.minSaddle == null ? ('已重新计算 ' + state.chara.length + ' 匹') : ('胜鞍≥' + state.minSaddle + ' 的 ' + eligible.length + '/' + state.chara.length + ' 匹');
+    el('status').textContent = statusWithCache(scope + ' · ' + Math.round(performance.now() - t0) + ' ms · 显示前 ' + top.length);
   }
 
   // ---- 上次选择文件的本地记忆（IndexedDB，file:// 下可用） ----
@@ -314,6 +316,11 @@
       var v = parseInt(e.target.value, 10);
       state.top = (v > 0 && v <= 500) ? v : 20;
       e.target.value = state.top;
+      computeAndRender();
+    });
+    el('minSaddle').addEventListener('change', function (e) {
+      var raw = String(e.target.value).trim();
+      state.minSaddle = raw === '' ? null : Math.max(0, parseInt(raw, 10) || 0);
       computeAndRender();
     });
     if (el('forget')) {

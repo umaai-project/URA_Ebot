@@ -79,6 +79,7 @@ const html = [
   '<label>比赛<select id="course"></select></label>',
   '<label>跑法<select id="style"></select></label>',
   '<label>显示<input type="number" id="top" value="20" min="1" max="302"></label>',
+  '<label>最低胜鞍<input type="number" id="minSaddle" value="20" min="0" placeholder="不限"></label>',
   '<span id="status">待选择种马信息文件</span>',
   '<a id="forget" href="#" class="lnk">清除记录</a>',
   '</div>',

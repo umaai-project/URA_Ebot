@@ -44,6 +44,15 @@ function connect(wsUrl){ return new Promise((resolve,reject)=>{ const ws=new Web
     await sleep(800);
     out.status2 = await ev('document.getElementById("status").textContent');
     out.firstName2 = await ev('(function(){var tr=document.querySelector("#tbody tr");return tr?tr.children[2].textContent:null;})()');
+    out.saddleDefault = await ev('document.getElementById("minSaddle").value');
+    out.statusSaddle20 = await ev('document.getElementById("status").textContent');
+    out.rowsSaddle20 = await ev('document.querySelectorAll("#tbody tr").length');
+    await ev('(function(){var e=document.getElementById("minSaddle");e.value="";e.dispatchEvent(new Event("change",{bubbles:true}));})()');
+    await sleep(600);
+    out.statusNoFilter = await ev('document.getElementById("status").textContent');
+    await ev('(function(){var e=document.getElementById("minSaddle");e.value="30";e.dispatchEvent(new Event("change",{bubbles:true}));})()');
+    await sleep(600);
+    out.statusSaddle30 = await ev('document.getElementById("status").textContent');
     const shot2 = await s('Page.captureScreenshot',{format:'png'});
     fs.writeFileSync(path.join(__dirname,'..','temp','out','page2.png'), Buffer.from(shot2.data,'base64'));
     b.close();
