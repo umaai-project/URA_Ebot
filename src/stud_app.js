@@ -191,9 +191,10 @@
   }
   function whiteCell(g) {
     var self = toArr(g.self), anc = toArr(g.anc);
-    var selfOn = self.filter(function (x) { return x.score > 0; });
-    var ancOn = anc.filter(function (x) { return x.score > 0; });
-    var off = self.concat(anc).filter(function (x) { return !(x.score > 0); });
+    var on = function (x) { return x.hit && x.score > 0; };
+    var selfOn = self.filter(on);
+    var ancOn = anc.filter(on);
+    var off = self.concat(anc).filter(function (x) { return !on(x); });
     var html = '<div class="grp gwhite"><div class="gl" style="--c:' + FCOLOR.white + '">白因子<b>' + (self.length + anc.length) + '</b></div>';
     if (selfOn.length) html += flnArr('本体', selfOn, 'white', false);
     if (ancOn.length) html += '<details class="fold"><summary>展开祖辈 ' + ancOn.length + ' 项</summary>' + flnArr('祖辈', ancOn, 'white', false) + '</details>';

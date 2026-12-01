@@ -91,6 +91,7 @@ const DATA = {
   per: course.per,
   gates: course.gates,
   factors: course.factors,
+  seasons: course.seasons || {},
   body: champ.body,
   score: champ.score,
   factorIds: factorIds,
