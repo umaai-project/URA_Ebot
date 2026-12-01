@@ -107,9 +107,16 @@ const outPath = path.join(DIST, 'stud_ranker.html');
 fs.mkdirSync(DIST, { recursive: true });
 fs.writeFileSync(outPath, html, 'utf8');
 
+// 按日期留一份归档副本，方便按当期大赛归档发布（同日多次打包覆盖当天）
+const d = new Date();
+const p2 = (n) => String(n).padStart(2, '0');
+const dateTag = d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate());
+const archivePath = path.join(DIST, 'stud_ranker_' + dateTag + '.html');
+fs.writeFileSync(archivePath, html, 'utf8');
+
 const size = fs.statSync(outPath).size;
 const rows = Object.keys(champ.body).length;
-console.log('out=' + outPath + ' bytes=' + size + ' courses=' + course.courses.length + ' skills=' + course.skills.length + ' factors=' + Object.keys(factorIds).length + ' names=' + Object.keys(names).length + ' version=' + champ.meta.sourceVersion);}
+console.log('out=' + outPath + ' archive=' + path.basename(archivePath) + ' bytes=' + size + ' courses=' + course.courses.length + ' skills=' + course.skills.length + ' factors=' + Object.keys(factorIds).length + ' names=' + Object.keys(names).length + ' version=' + champ.meta.sourceVersion);}
 
 if (require.main === module) main();
 module.exports = { renderPage };

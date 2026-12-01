@@ -55,7 +55,7 @@ node src/release.cjs            # 用 temp/web 现有数据重建 dist
 node src/release.cjs --fetch    # 先抓站点（页面 + spData + 马身 JSONP）再重建
 ```
 
-发布包 = `dist/stud_ranker.html` + `dist/使用说明.txt`，无外部依赖、无网络请求。
+发布包 = `dist/stud_ranker.html` + `dist/使用说明.txt`，无外部依赖、无网络请求。每次打包同时写一份按日期的归档副本 `dist/stud_ranker_YYYYMMDD.html`（同日多次打包覆盖当天），页面 `<title>` 与 `h1` 带打包时间。赛道范围由站点 `spData.up` 决定（当前 5 条当期大赛赛道），随站点更新自动跟随。
 
 ## 更新（站点改版时）
 

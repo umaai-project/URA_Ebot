@@ -2,3 +2,4 @@ temp/
 chrome-profile*/
 *.log
 *.tmp
+dist/*.html
