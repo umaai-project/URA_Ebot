@@ -1,7 +1,7 @@
 # HANDOFF — URA_EBot 交接
 
 > 用途：新对话接管时先读本文，再看 `ARCHITECTURE.md`（代码结构）与《设计与开发计划.md》（设计定稿）。
-> 状态：数据包、CLI、自包含页面完成；P3 技能组导出、P5 SkillTips 马身模式未开始。
+> 状态：数据包、CLI、自包含页面完成；本仓只剩 P3 技能组导出未开始。
 
 ## 快速上手
 
@@ -18,11 +18,11 @@ node src/test_stud_page.cjs     # CDP 验收页面（选文件、切赛道、胜
 - 档位包 16 KB、马身包 54 KB；页面 833 KB；302 匹 25–35 ms。
 - `--fetch` 之前挂过，原因是 `require('undici')` 不可解析；现已改用全局 fetch + `NODE_TLS_REJECT_UNAUTHORIZED='0'`。
 
-## 未完成
+## 未完成（本仓）
 
 **P3 技能组导出 HTML**：从 `trained_chara.json` 的 `skill_array` 取技能，映射站点技能（命中 97.5%），生成单文件 HTML + 一键复制 `localStorage['db-simpro-lib']` 命令；未命中 id 单列。设计见文档第 7 节。
 
-**P5 SkillTips 马身模式**：`SkillPlanning.cs` 的 `SkillScoring.Estimate` 抽成可插拔评分源，马身模式查 `skill_champion_meeting.br`；属性分剔除；回退两阶段。数据包发布路径仍未定。
+> 插件侧（SkillTips 马身模式、数据包随插件发布）不归本仓，见各自项目。
 
 ## 坑（都踩过）
 
@@ -39,4 +39,4 @@ node src/test_stud_page.cjs     # CDP 验收页面（选文件、切赛道、胜
 
 1. 读 `ARCHITECTURE.md` 与《设计与开发计划.md》
 2. `node src/release.cjs` 确认链路（应输出两个 selfcheck=OK 与 dist ready）
-3. 根据需要接 P3 或 P5；数据包更新直接 `node src/release.cjs --fetch`
+3. 接 P3；数据包更新直接 `node src/release.cjs --fetch`

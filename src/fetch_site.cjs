@@ -47,23 +47,33 @@ function evalEbd(file) {
 
   const srcs = [...new Set([...stud.matchAll(/src="([^"]+\.js[^"]*)"/g)].map((m) => m[1]))].filter((s) => /^img\/x\//.test(s));
   if (!srcs.length) die('stud.html 里没有 img/x/*.js，站点结构可能变了');
+  console.log('stud.html 引用 ' + srcs.length + ' 个 img/x 脚本：' + srcs.map((s) => s.split('/').pop()).join(', '));
+
   const picked = {};
-  const fetched = [];
+  const thisRound = new Set();
   for (const s of srcs) {
     const txt = await get(BASE + s);
-    const m = /\["([A-Za-z0-9_]+)"\]\s*=/.exec(txt);
-    if (!m) continue;
-    const key = m[1];
     const file = s.split('/').pop();
+    const m = /\["([A-Za-z0-9_]+)"\]\s*=/.exec(txt);
+    if (!m) { console.log('  跳过 ' + file + '（没有 EBD["key"]= 结构）'); continue; }
+    const key = m[1];
+    thisRound.add(file);
     fs.writeFileSync(path.join(WEB, file), txt);
-    if (!picked[key]) { picked[key] = file; fetched.push(key); }
+    if (!picked[key]) picked[key] = file;
   }
   for (const need of ['spData', 'spData2', 'spFac']) if (!picked[need]) die('未找到 ' + need + '（站点结构可能变了）');
 
+  // 清掉上一轮留下、这轮已不在页面里的 hash 脚本，避免旧数据混用
+  for (const f of fs.readdirSync(WEB)) {
+    if (/^d[a-z0-9]{8,}\.js$/.test(f) && !thisRound.has(f)) { fs.rmSync(path.join(WEB, f), { force: true }); console.log('  清理旧脚本 ' + f); }
+  }
+
   const sp = evalEbd(path.join(WEB, picked.spData)).spData;
-  if (!sp || !sp.per || !sp.skills) die('spData 结构不符：缺 per/skills');
+  if (!sp || !sp.per || !sp.skills || !sp.courses || !sp.up) die('spData 结构不符：缺 per/skills/courses/up');
   const facRaw = evalEbd(path.join(WEB, picked.spFac)).spFac;
   if (!facRaw || !facRaw.f) die('spFac 结构不符：缺 f');
+  const sp2 = evalEbd(path.join(WEB, picked.spData2));
+  if (!sp2.spData2) die('spData2 结构不符');
   const fac = {};
   for (const [name, v] of Object.entries(facRaw.f)) fac[name] = Array.isArray(v) ? v[0] : v;
   for (const name of Object.keys(facRaw.g || {})) fac[name] = 'green';
