@@ -80,6 +80,16 @@ const tierOf = (sid, style) => { const i = skillIndex.get(skillNames.get(sid)); 
 const bodyOf = (sid, style) => { const b = champPkg.body[cid] && champPkg.body[cid][style]; return b && Number.isFinite(b[sid]) ? b[sid] : 0; };
 const scoreOf = (sid, style) => { const b = champPkg.score[cid] && champPkg.score[cid][style]; return b && Number.isFinite(b[sid]) ? b[sid] : 0; };
 
+const seasonOf = (dateStr) => {
+  const m = /^(\d{4})-(\d{2})/.exec(String(dateStr || ''));
+  if (!m) return '';
+  const mo = Number(m[2]);
+  return mo >= 3 && mo <= 5 ? '春' : mo >= 6 && mo <= 8 ? '夏' : mo >= 9 && mo <= 11 ? '秋' : '冬';
+};
+const upcoming = (coursePkg.meta.upcoming || []).find((u) => u.courseId === cid);
+const courseSeason = upcoming ? seasonOf(upcoming.raceDate) : '';
+const seasonOk = (sid) => { const s = (coursePkg.seasons || {})[sid]; return !s || !courseSeason || s === courseSeason; };
+
 const bodyDist = [];
 for (const sid of Object.keys(champPkg.body[cid][opt.style])) bodyDist.push(champPkg.body[cid][opt.style][sid]);
 bodyDist.sort((a, b) => a - b);
@@ -125,6 +135,7 @@ function scoreTrack(chara) {
     for (const it of f.factor_info_array || []) {
       const meta = factorMeta.get(it.factor_id);
       if (!meta || meta.skillId == null) continue;
+      if (!seasonOk(meta.skillId)) continue;
       const tier = tierOf(meta.skillId, opt.style);
       const cat = PARAM.cls[tier];
       if (!cat) continue;

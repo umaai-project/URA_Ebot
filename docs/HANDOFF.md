@@ -9,13 +9,16 @@
 node src/release.cjs --fetch    # 抓站点 → 建两个 br → 生成 dist 页面（约 2 分钟）
 node src/run_stud_rank.cjs --course nakayama-turf-2500 --style 1 --top 5
 node src/test_stud_page.cjs     # CDP 验收页面（选文件、切赛道、胜鞍过滤）
+node temp/rebuild_dist.cjs      # 缺 temp/web 与 F: 数据时：用 dist 内嵌数据 + 当前 src/css 重建页面（只换代码，不动数据）
 ```
 
 ## 现状（2026-12-01 重抓后）
 
 - 站点 spData 仍是 v0.11.357，但脚本改名：`d176dxeoilzm.js`(spData) / `d1nvld2i6xa1.js`(spData2) / `d12q799oy5gv.js`(spFac)。抓取脚本按 `EBD["key"]` 认领，不写死文件名。
 - 旧 `shot_data.json`（fac 892 条）不再需要：因子颜色来自 spFac 的 `f`（白/比赛/剧本/觉醒）+ `g`（绿）+ `FIXED_FAC`（蓝 5 / 红 10 / 遗传子 10）。
-- 档位包 16 KB、马身包 54 KB；页面 833 KB；302 匹 25–35 ms。
+- 档位包 16 KB、马身包 54 KB；页面 838 KB；302 匹 25–35 ms。
+- 表头新增红/蓝因子筛选：各一个因子下拉 + 位置下拉（本体+祖辈 / 本体 / 祖辈），与最低胜鞍、比赛、跑法叠加；2026-12-01 加。
+- 工具栏新增「评分口径」三档（本体+祖辈 / 只看本体 / 只看祖辈），只改推荐分取因子范围；2026-12-01 加。
 - `--fetch` 之前挂过，原因是 `require('undici')` 不可解析；现已改用全局 fetch + `NODE_TLS_REJECT_UNAUTHORIZED='0'`。
 
 ## 未完成（本仓）

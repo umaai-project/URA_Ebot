@@ -43,7 +43,8 @@ const pkg = {
     upcoming: sp.up.map((u) => ({ courseId: u[0], meeting: u[1], raceDate: u[2], entryDate: u[3], kind: u[4], ref: ref[u[0]] ?? null })),
     note: '只包含最近大赛赛道；per.t/k/r 为 457 技能×4 跑法'
   },
-  courses, skills: sp.skills, per, gates: sp.gates, inhIds: man.inhIds || [], factors
+  courses, skills: sp.skills, per, gates: sp.gates, inhIds: man.inhIds || [], factors,
+  seasons: man.seasons || {}
 };
 
 const json = JSON.stringify(pkg);

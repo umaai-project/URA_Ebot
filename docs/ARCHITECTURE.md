@@ -18,7 +18,7 @@ temp/web/            spData(d1xxx.js) / spData2 / spFac / db_sim.json / manifest
         ▼
         │  node src/make_stud_page.cjs（把两个 br + 因子名表 + 马娘名表内联）
         ▼
-dist/stud_ranker.html   约 833 KB 单文件，双击可用
+dist/stud_ranker.html   约 838 KB 单文件，双击可用
 ```
 
 玩家侧：`dist/stud_ranker.html` + 自己的 `trained_chara.json`（小黑板 `PluginData/WinSaddleAnalyzer/` 下），页面内 FileReader 读入、浏览器里算分，不上传。
@@ -43,7 +43,7 @@ dist/stud_ranker.html   约 833 KB 单文件，双击可用
 
 ## 两个数据包
 
-- `skill_course_factor.br`：赛道 × 跑法 × 技能的**档位**（S/A/B/C/-）。用于推荐分里的 `tier` 与技能命中判定。
+- `skill_course_factor.br`：赛道 × 跑法 × 技能的**档位**（S/A/B/C/-），附带 `seasons`（技能赛季，抓自 database.html 的 dbCore）。用于推荐分里的 `tier`、技能命中判定与季节过滤。
 - `skill_champion_meeting.br`：赛道 × 跑法 × 技能的**期望马身 + 站点评分 + 浮动**。用于 `rel = clamp(马身/vRef, 0, 1.4)`。
 
 两者都只含 `spData.up` 里的最近大赛赛道，meta 里写版本与来源 URL。

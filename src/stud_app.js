@@ -10,6 +10,10 @@
   var STAR_GROUPS = { blue: 1, red: 1, green: 1, scenario: 1 };
   var FOLD_GROUPS = { white: 1, race: 1, awake: 1 };
   var CLS = P.cls;
+  var RED_FACS = ['芝', 'ダート', '短距離', 'マイル', '中距離', '長距離', '逃げ', '先行', '差し', '追込'];
+  var BLUE_FACS = ['スピード', 'スタミナ', 'パワー', '根性', '賢さ'];
+  var SCOPES = [['both', '本体+祖辈'], ['self', '本体'], ['anc', '祖辈']];
+  var SCOPE_NAME = { both: '本体+祖辈', self: '本体', anc: '祖辈' };
 
   var skillIndex = new Map(), skillNames = new Map();
   D.skills.forEach(function (s, i) { skillIndex.set(s[1], i); skillNames.set(s[0], s[1]); });
@@ -26,7 +30,7 @@
   });
 
   var el = function (id) { return document.getElementById(id); };
-  var state = { chara: null, cid: D.courses[0][0], style: 1, top: 20, minSaddle: 20 };
+  var state = { chara: null, cid: D.courses[0][0], style: 1, top: 20, minSaddle: 20, fRed: '', fBlue: '', redScope: 'both', blueScope: 'both', scoreScope: 'all' };
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]; }); }
   function tierOf(sid, style) { var i = skillIndex.get(skillNames.get(sid)); if (i == null) return '-'; return D.per[state.cid].t[i * 4 + style]; }
@@ -37,6 +41,19 @@
     var arr = Object.keys(b).map(function (k) { return b[k]; }).sort(function (x, y) { return x - y; });
     return arr.length ? Math.max(0.5, arr[Math.floor(arr.length * 0.9)]) : 1.2;
   }
+  function seasonOf(dateStr) {
+    var m = /^(\d{4})-(\d{2})/.exec(String(dateStr || ''));
+    if (!m) return '';
+    var mo = Number(m[2]);
+    return mo >= 3 && mo <= 5 ? '春' : mo >= 6 && mo <= 8 ? '夏' : mo >= 9 && mo <= 11 ? '秋' : '冬';
+  }
+  function courseSeason() {
+    var list = D.upcoming || [];
+    for (var i = 0; i < list.length; i++) if (list[i].courseId === state.cid) return seasonOf(list[i].raceDate);
+    return '';
+  }
+  function seasonOfSkill(sid) { return (D.seasons || {})[sid] || ''; }
+  function seasonOk(sid) { var s = seasonOfSkill(sid); return !s || !state.season || s === state.season; }
   function dimsOf() {
     var m = /-(turf|dirt)-(\d+)/.exec(state.cid);
     var ground = m[1] === 'turf' ? '芝' : 'ダート';
@@ -59,13 +76,36 @@
     return Math.max(0.2, f);
   }
 
+  function factorHit(c, color, base, scope) {
+    if (!base) return true;
+    var faces = [c].concat(c.succession_chara_array || []);
+    for (var i = 0; i < faces.length; i++) {
+      if (scope === 'self' && i > 0) continue;
+      if (scope === 'anc' && i === 0) continue;
+      var arr = faces[i].factor_info_array || [];
+      for (var j = 0; j < arr.length; j++) {
+        var m = FM[arr[j].factor_id];
+        if (m && m.color === color && m.base === base) return true;
+      }
+    }
+    return false;
+  }
+
   function scoreTrack(chara) {
-    var faces = [chara].concat(chara.succession_chara_array || []);
+    var raw = [chara].concat(chara.succession_chara_array || []);
+    var faces = [], fis = [];
+    raw.forEach(function (f, fi) {
+      if (state.scoreScope === 'self' && fi > 0) return;
+      if (state.scoreScope === 'anc' && fi === 0) return;
+      faces.push(f); fis.push(fi);
+    });
     var W = new Map();
-    faces.forEach(function (f, fi) {
+    faces.forEach(function (f, k) {
+      var fi = fis[k];
       (f.factor_info_array || []).forEach(function (it) {
         var meta = FM[it.factor_id];
         if (!meta || meta.skillId == null) return;
+        if (!seasonOk(meta.skillId)) return;
         var tier = tierOf(meta.skillId, state.style);
         var cat = CLS[tier];
         if (!cat) return;
@@ -86,7 +126,8 @@
     var dims = dimsOf(), p3 = 1, aptDetail = [];
     dims.forEach(function (d) {
       var src = [];
-      faces.forEach(function (f, fi) {
+      faces.forEach(function (f, k) {
+        var fi = fis[k];
         (f.factor_info_array || []).forEach(function (it) {
           var meta = FM[it.factor_id];
           if (!meta) return;
@@ -119,9 +160,11 @@
         if (!g[slot].has(key)) {
           var isRed = meta.color === 'red' && dimNames.has(meta.base);
           var isGene = meta.color === 'gene' && dimNames.has(String(meta.base).replace(/の遺伝子$/, ''));
+          var okSeason = meta.skillId == null || seasonOk(meta.skillId);
           var tier = meta.skillId != null ? tierOf(meta.skillId, state.style) : (isRed || isGene ? 'apt' : '');
-          var hit = (meta.skillId != null && hitSids.has(meta.skillId)) || isRed || isGene;
-          g[slot].set(key, { id: Number(it.factor_id), name: meta.base, star: meta.star, hit: hit, tier: tier });
+          var hit = okSeason && ((meta.skillId != null && hitSids.has(meta.skillId)) || isRed || isGene);
+          var score = meta.skillId != null && okSeason ? scoreOf(meta.skillId, state.style) : 0;
+          g[slot].set(key, { id: Number(it.factor_id), name: meta.base, star: meta.star, hit: hit, tier: tier, score: score });
         }
       });
     });
@@ -138,13 +181,28 @@
   function fb(k, x) {
     return '<span class="fb f' + k + (x.hit ? ' hit hit' + (x.tier || 'X') : '') + '">' + esc(x.name) + (x.star > 0 ? '<i>' + '★'.repeat(x.star) + '</i>' : '') + '</span>';
   }
-  function fln(label, m, k) {
-    var arr = []; m.forEach(function (v) { arr.push(v); });
-    arr.sort(function (a, b) { return a.id - b.id; });
-    return '<div class="fln"><span class="fw">' + label + '</span>' + arr.map(function (x) { return fb(k, x); }).join('') + '</div>';
+  function toArr(m) { var a = []; m.forEach(function (v) { a.push(v); }); a.sort(function (x, y) { return x.id - y.id; }); return a; }
+  function fln(label, m, k) { return flnArr(label, toArr(m), k, false); }
+  function flnArr(label, arr, k, dim) {
+    return '<div class="fln"><span class="fw">' + label + '</span>' + arr.map(function (x) {
+      var cls = 'fb f' + k + (dim ? ' off' : (x.hit ? ' hit hit' + (x.tier || 'X') : ''));
+      return '<span class="' + cls + '">' + esc(x.name) + (x.star > 0 ? '<i>' + '★'.repeat(x.star) + '</i>' : '') + '</span>';
+    }).join('') + '</div>';
+  }
+  function whiteCell(g) {
+    var self = toArr(g.self), anc = toArr(g.anc);
+    var selfOn = self.filter(function (x) { return x.score > 0; });
+    var ancOn = anc.filter(function (x) { return x.score > 0; });
+    var off = self.concat(anc).filter(function (x) { return !(x.score > 0); });
+    var html = '<div class="grp gwhite"><div class="gl" style="--c:' + FCOLOR.white + '">白因子<b>' + (self.length + anc.length) + '</b></div>';
+    if (selfOn.length) html += flnArr('本体', selfOn, 'white', false);
+    if (ancOn.length) html += '<details class="fold"><summary>展开祖辈 ' + ancOn.length + ' 项</summary>' + flnArr('祖辈', ancOn, 'white', false) + '</details>';
+    if (off.length) html += '<details class="fold dim"><summary>其余 ' + off.length + ' 个无关因子</summary>' + flnArr('', off, 'white', true) + '</details>';
+    return html + '</div>';
   }
   function grpCell(k, g) {
     if (!g || (!g.self.size && !g.anc.size)) return '<div class="grp g' + k + ' empty"></div>';
+    if (k === 'white') return whiteCell(g);
     var cnt;
     if (STAR_GROUPS[k]) {
       var s = 0; g.self.forEach(function (v) { s += v.star; }); g.anc.forEach(function (v) { s += v.star; });
@@ -187,13 +245,24 @@
       return;
     }
     var t0 = performance.now();
-    var eligible = state.minSaddle == null ? state.chara : state.chara.filter(function (c) { return (c.win_saddle_id_array || []).length >= state.minSaddle; });
-    var rows = eligible.map(function (c) { return { c: c, r: scoreTrack(c) }; });
+    state.season = courseSeason();
+    var pool = state.chara.filter(function (c) {
+      if (state.minSaddle != null && (c.win_saddle_id_array || []).length < state.minSaddle) return false;
+      if (!factorHit(c, 'red', state.fRed, state.redScope)) return false;
+      if (!factorHit(c, 'blue', state.fBlue, state.blueScope)) return false;
+      return true;
+    });
+    var rows = pool.map(function (c) { return { c: c, r: scoreTrack(c) }; });
     rows.sort(function (a, b) { return b.r.total - a.r.total || b.c.rank_score - a.c.rank_score; });
     var top = rows.slice(0, state.top);
     render(top);
-    var scope = state.minSaddle == null ? ('已重新计算 ' + state.chara.length + ' 匹') : ('胜鞍≥' + state.minSaddle + ' 的 ' + eligible.length + '/' + state.chara.length + ' 匹');
-    el('status').textContent = statusWithCache(scope + ' · ' + Math.round(performance.now() - t0) + ' ms · 显示前 ' + top.length);
+    var conds = [];
+    if (state.scoreScope !== 'all') conds.push('评分=' + (state.scoreScope === 'self' ? '只看本体' : '只看祖辈'));
+    if (state.minSaddle != null) conds.push('胜鞍≥' + state.minSaddle);
+    if (state.fRed) conds.push('红=' + state.fRed + '（' + SCOPE_NAME[state.redScope] + '）');
+    if (state.fBlue) conds.push('蓝=' + state.fBlue + '（' + SCOPE_NAME[state.blueScope] + '）');
+    var head = conds.length ? conds.join(' · ') + ' · ' : '';
+    el('status').textContent = statusWithCache(head + '命中 ' + pool.length + '/' + state.chara.length + ' 匹 · ' + Math.round(performance.now() - t0) + ' ms · 显示前 ' + top.length + (state.season ? ' · ' + state.season + '季' : ''));
   }
 
   // ---- 上次选择文件的本地记忆（IndexedDB，file:// 下可用） ----
@@ -275,6 +344,26 @@
     });
   }
 
+  function fillFacSelect(id, list) {
+    var all = document.createElement('option');
+    all.value = ''; all.textContent = '不限';
+    el(id).appendChild(all);
+    list.forEach(function (name) {
+      var o = document.createElement('option');
+      o.value = name; o.textContent = name;
+      el(id).appendChild(o);
+    });
+    el(id).value = '';
+  }
+  function fillScopeSelect(id, def) {
+    SCOPES.forEach(function (s) {
+      var o = document.createElement('option');
+      o.value = s[0]; o.textContent = s[1];
+      el(id).appendChild(o);
+    });
+    el(id).value = def;
+  }
+
   function init() {
     D.courses.forEach(function (c) {
       var o = document.createElement('option');
@@ -288,6 +377,11 @@
     });
     el('course').value = state.cid;
     el('style').value = String(state.style);
+    el('scoreScope').value = state.scoreScope;
+    fillFacSelect('fRed', RED_FACS);
+    fillFacSelect('fBlue', BLUE_FACS);
+    fillScopeSelect('fRedScope', state.redScope);
+    fillScopeSelect('fBlueScope', state.blueScope);
 
     el('file').addEventListener('change', function (e) {
       var f = e.target.files && e.target.files[0];
@@ -323,6 +417,11 @@
       state.minSaddle = raw === '' ? null : Math.max(0, parseInt(raw, 10) || 0);
       computeAndRender();
     });
+    el('scoreScope').addEventListener('change', function (e) { state.scoreScope = e.target.value; computeAndRender(); });
+    el('fRed').addEventListener('change', function (e) { state.fRed = e.target.value; computeAndRender(); });
+    el('fBlue').addEventListener('change', function (e) { state.fBlue = e.target.value; computeAndRender(); });
+    el('fRedScope').addEventListener('change', function (e) { state.redScope = e.target.value; computeAndRender(); });
+    el('fBlueScope').addEventListener('change', function (e) { state.blueScope = e.target.value; computeAndRender(); });
     if (el('forget')) {
       el('forget').addEventListener('click', function (e) {
         e.preventDefault();

@@ -83,13 +83,23 @@ function evalEbd(file) {
   if (!dbSim) die('database.html 没有 dbSim');
   fs.writeFileSync(path.join(WEB, 'db_sim.json'), JSON.stringify(dbSim));
 
+  // 技能赛季：dbCore.skills[i][9] 形如「春天 / 夏天 / 秋天 / 冬天」，其余为空
+  const dbCore = extractJson(db, 'dbCore');
+  const seasons = {};
+  for (const s of (dbCore && dbCore.skills) || []) {
+    const raw = String(s[9] || '');
+    const m = /[春夏秋冬]/.exec(raw);
+    if (m) seasons[s[0]] = m[0];
+  }
+
   const manifest = {
     fetchedAt: new Date().toISOString(),
     version: sp.v,
     files: picked,
     fac,
+    seasons,
     counts: { courses: sp.courses.length, skills: sp.skills.length, per: Object.keys(sp.per).length, fac: Object.keys(fac).length, dbSimCrs: Object.keys(dbSim.crs || {}).length },
   };
   fs.writeFileSync(path.join(WEB, 'manifest.json'), JSON.stringify(manifest));
-  console.log('fetched version=' + sp.v + ' scripts=' + JSON.stringify(picked) + ' fac=' + Object.keys(fac).length + ' courses=' + sp.courses.length + ' per=' + Object.keys(sp.per).length);
+  console.log('fetched version=' + sp.v + ' scripts=' + JSON.stringify(picked) + ' fac=' + Object.keys(fac).length + ' courses=' + sp.courses.length + ' per=' + Object.keys(sp.per).length + ' seasons=' + Object.keys(seasons).length);
 })();
