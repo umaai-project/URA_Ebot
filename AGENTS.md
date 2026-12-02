@@ -15,9 +15,9 @@
 2. 数据来自第三方站点（Ebot），产物必须标注来源与版本（当前 `v0.11.357`）；站点结构变化时构建脚本要明确报错，不许静默降级。
 3. `docs/设计与开发计划.md` 第 8 节「已确认决策」未经用户同意不得改动。
 4. 改代码前先给方案、等用户拍板；一次只推进一个子问题。
-5. 数据一律用构建脚本生成（`node src/release.cjs` 或 `node src/build_course_factor.cjs`），不手工编辑或拼装 `.br`。
+5. 数据一律用构建脚本生成（`node src/release.cjs` 或 `node src/build_*.cjs`），不手工编辑或拼装 `.br`。打包必须抓站点最新数据：`release.cjs` 默认先 fetch；`--no-fetch` 只允许调试，不得用于发布。站点数据有更新导致结构变化时，先调整代码再打包，不许拿旧数据出包。
 6. 删除文件前先列出完整路径，确认后再删。
 7. 每次开始先读 `docs/HANDOFF.md`；阶段完成后同步更新它和进度记录。
 8. 抓取站点需 node `fetch` + `NODE_TLS_REJECT_UNAUTHORIZED='0'`（站点证书链异常）；headless Chrome + CDP 已可用（2026-11-30 复查），但页面闭包取不到站点计算函数。
 9. 文档用中文，写结论和数字，不写套话。
-10. 不运行、不新增测试，除非用户明确要求。
+10. 现有测试可以运行（`node src/test_stud_page.cjs`、`node src/test_cache.cjs`），但不新增测试，除非用户明确要求。

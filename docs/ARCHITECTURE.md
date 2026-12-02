@@ -18,7 +18,7 @@ temp/web/            spData(d1xxx.js) / spData2 / spFac / db_sim.json / manifest
         ▼
         │  node src/make_stud_page.cjs（把两个 br + 因子名表 + 马娘名表内联）
         ▼
-dist/stud_ranker.html   约 838 KB 单文件，双击可用
+dist/stud_ranker.html   约 826 KB 单文件，双击可用
 ```
 
 玩家侧：`dist/stud_ranker.html` + 自己的 `trained_chara.json`（小黑板 `PluginData/WinSaddleAnalyzer/` 下），页面内 FileReader 读入、浏览器里算分，不上传。
@@ -30,10 +30,10 @@ dist/stud_ranker.html   约 838 KB 单文件，双击可用
 | `src/fetch_site.cjs` | 抓三个页面；从 stud.html 的 `<script src>` 动态认领 `EBD["spData"/"spData2"/"spFac"]`（脚本名带 hash，会随版本变），产出 `manifest.json` |
 | `src/build_course_factor.cjs` | 读 manifest 指向的 spData + fac，生成档位包（5 条大赛赛道的 per.t/k/r、skills、gates、因子色） |
 | `src/build_champion_meeting.cjs` | 抓/读 `db/<courseId>.js` 的预计算马身，生成马身包（`--fetch` 重抓） |
-| `src/make_stud_page.cjs` | 把两份 br、因子名表、马娘名表内联进 HTML，输出 `dist/stud_ranker.html` |
+| `src/make_stud_page.cjs` | 把两份 br、因子名表、马娘名表内联进 HTML，输出 `dist/stud_ranker.html` 与按日期归档副本 `dist/stud_ranker_YYYYMMDD.html` |
 | `src/stud_app.js` / `stud_app.css` | 页面逻辑与样式（生成时内联，不单独发布） |
 | `src/run_stud_rank.cjs` | 命令行版：同样的评分逻辑，出控制台表 + CSV |
-| `src/release.cjs` | 一键发布：`--fetch` 时先抓站点，然后两个 br → 页面 → 复制使用说明到 dist |
+| `src/release.cjs` | 一键发布：默认先抓站点，然后两个 br → 页面 → 复制使用说明到 dist（`--no-fetch` 仅调试） |
 | `src/fetch_page.cjs` / `inspect_lines.cjs` | 抓单页、打印源码行（逆向用） |
 | `src/test_stud_page.cjs` / `test_cache.cjs` | CDP 验收：选文件、切赛道、胜鞍过滤、缓存恢复 |
 | `src/verify_meeting_against_site.cjs` | 把 br 里的马身与站点技能页「期望马身」逐项比对 |
@@ -51,8 +51,8 @@ dist/stud_ranker.html   约 838 KB 单文件，双击可用
 ## 打包
 
 ```
-node src/release.cjs            # 用 temp/web 现有数据重建 dist
-node src/release.cjs --fetch    # 先抓站点（页面 + spData + 马身 JSONP）再重建
+node src/release.cjs            # 先抓站点最新数据（页面 + spData/spFac + 马身 JSONP）再重建 dist
+node src/release.cjs --no-fetch # 仅调试：用 temp/web 现有数据，不得用于发布
 ```
 
 发布包 = `dist/stud_ranker.html` + `dist/使用说明.txt`，无外部依赖、无网络请求。每次打包同时写一份按日期的归档副本 `dist/stud_ranker_YYYYMMDD.html`（同日多次打包覆盖当天），页面 `<title>` 与 `h1` 带打包时间。赛道范围由站点 `spData.up` 决定（当前 5 条当期大赛赛道），随站点更新自动跟随。
@@ -61,7 +61,7 @@ node src/release.cjs --fetch    # 先抓站点（页面 + spData + 马身 JSONP�
 
 1. `node src/fetch_site.cjs` — 脚本名变了没关系，按 `EBD["key"]` 内容认领；找不到 spData/spData2/spFac 会硬失败退出。
 2. 检查 `temp/web/manifest.json` 的 `version`；版本号变了要在说明与页面里同步。
-3. `node src/release.cjs` 重建 dist，`node src/test_stud_page.cjs` 验收。
+3. `node src/release.cjs`（默认自动抓最新数据）重建 dist，`node src/test_stud_page.cjs` 验收。
 4. 站点若改了 `db/<courseId>.js` 结构，`build_champion_meeting.cjs` 会因字段校验失败退出，不会静默降级。
 
 ## 已知边界
