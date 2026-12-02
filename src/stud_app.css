@@ -64,3 +64,15 @@ details.fold[open]>summary::before{content:'\25BE '}
 .thfilter select{font-size:11px;padding:1px 5px;border-radius:6px;border:1px solid var(--bd);background:#fff;color:#374151;max-width:8.5em}
 .thfilter select.sc{color:#8a929c}
 @media (max-width:1120px){.thfilter label{font-size:10.5px}.thfilter select{font-size:10.5px;max-width:8em}}
+.catp{position:relative}
+.catp>summary{list-style:none;cursor:pointer;font-size:12.5px;padding:3px 8px;border:1px solid var(--bd);border-radius:7px;background:#fff;color:var(--tx);white-space:nowrap}
+.catp>summary::-webkit-details-marker{display:none}
+.catp>summary::after{content:'\25BE';margin-left:6px;color:var(--mut);font-size:9px}
+.catp[open]>summary{border-color:#1c7ed6;color:#1c7ed6}
+.catbox{position:absolute;top:calc(100% + 5px);left:0;z-index:30;background:#fff;border:1px solid var(--bd);border-radius:9px;box-shadow:0 8px 22px rgba(16,24,40,.14);padding:8px 10px;min-width:230px}
+.catgrid{display:grid;grid-template-columns:repeat(2,minmax(100px,1fr));gap:3px 10px}
+.catgrid label{display:flex;align-items:center;gap:4px;font-size:11.5px;color:#374151;white-space:nowrap;cursor:pointer}
+.catgrid input{margin:0}
+.catbtns{display:flex;gap:8px;margin-top:7px;border-top:1px solid #eef0f3;padding-top:6px}
+.catbtns button{padding:1px 9px;font-size:11px;background:#fff;color:#1c7ed6;border:1px solid #cfe3f7;box-shadow:none}
+.bar label.ck{gap:4px}.bar label.ck input{margin:0}

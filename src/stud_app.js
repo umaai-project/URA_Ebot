@@ -14,6 +14,9 @@
   var BLUE_FACS = ['スピード', 'スタミナ', 'パワー', '根性', '賢さ'];
   var SCOPES = [['both', '本体+祖辈'], ['self', '本体'], ['anc', '祖辈']];
   var SCOPE_NAME = { both: '本体+祖辈', self: '本体', anc: '祖辈' };
+  var CATS = [['a', '加速'], ['s', '开局抢位'], ['m', '中盘速度'], ['l', '终盘前半'], ['e', '末脚'], ['r', '回复'], ['x', '回复·速度'], ['g', '绿（被动）'], ['o', '其他']];
+  var CAT_NAME = {};
+  CATS.forEach(function (c) { CAT_NAME[c[0]] = c[1]; });
 
   var skillIndex = new Map(), skillNames = new Map();
   D.skills.forEach(function (s, i) { skillIndex.set(s[1], i); skillNames.set(s[0], s[1]); });
@@ -30,7 +33,8 @@
   });
 
   var el = function (id) { return document.getElementById(id); };
-  var state = { chara: null, cid: D.courses[0][0], style: 1, top: 20, minSaddle: 20, fRed: '', fBlue: '', redScope: 'both', blueScope: 'both', scoreScope: 'all' };
+  var state = { chara: null, cid: D.courses[0][0], style: 1, top: 20, minSaddle: 20, fRed: '', fBlue: '', redScope: 'both', blueScope: 'both', scoreScope: 'all', noApt: 0, cats: { a: 1, s: 1, m: 1, l: 1, e: 1, r: 1, x: 1, g: 1, o: 1 } };
+  var catBoxes = [];
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]; }); }
   function tierOf(sid, style) { var i = skillIndex.get(skillNames.get(sid)); if (i == null) return '-'; return D.per[state.cid].t[i * 4 + style]; }
@@ -54,6 +58,13 @@
   }
   function seasonOfSkill(sid) { return (D.seasons || {})[sid] || ''; }
   function seasonOk(sid) { var s = seasonOfSkill(sid); return !s || !state.season || s === state.season; }
+  function catOf(sid) {
+    var i = skillIndex.get(skillNames.get(sid));
+    if (i == null) return '';
+    var k = D.per[state.cid].k;
+    return k ? (k[i * 4 + state.style] || '') : '';
+  }
+  function catOn(sid) { var c = catOf(sid); return !c || !!state.cats[c]; }
   function dimsOf() {
     var m = /-(turf|dirt)-(\d+)/.exec(state.cid);
     var ground = m[1] === 'turf' ? '芝' : 'ダート';
@@ -106,6 +117,7 @@
         var meta = FM[it.factor_id];
         if (!meta || meta.skillId == null) return;
         if (!seasonOk(meta.skillId)) return;
+        if (meta.color === 'white' && !catOn(meta.skillId)) return;
         var tier = tierOf(meta.skillId, state.style);
         var cat = CLS[tier];
         if (!cat) return;
@@ -123,27 +135,30 @@
       white += pts;
       detail.push({ sid: e.sid, name: skillNames.get(e.sid), tier: e.tier, body: v, pts: pts });
     });
-    var dims = dimsOf(), p3 = 1, aptDetail = [];
-    dims.forEach(function (d) {
-      var src = [];
-      faces.forEach(function (f, k) {
-        var fi = fis[k];
-        (f.factor_info_array || []).forEach(function (it) {
-          var meta = FM[it.factor_id];
-          if (!meta) return;
-          if (meta.color === 'red' && meta.base === d[1]) src.push([fi, 'red', meta.star]);
-          else if (meta.color === 'gene' && meta.base === d[1] + 'の遺伝子') src.push([fi, 'gene', meta.star]);
+    var apt = 0, dimNames = new Set();
+    if (!state.noApt) {
+      var dims = dimsOf(), p3 = 1, aptDetail = [];
+      dims.forEach(function (d) {
+        var src = [];
+        faces.forEach(function (f, k) {
+          var fi = fis[k];
+          (f.factor_info_array || []).forEach(function (it) {
+            var meta = FM[it.factor_id];
+            if (!meta) return;
+            if (meta.color === 'red' && meta.base === d[1]) src.push([fi, 'red', meta.star]);
+            else if (meta.color === 'gene' && meta.base === d[1] + 'の遺伝子') src.push([fi, 'gene', meta.star]);
+          });
         });
+        var prob = src.length ? 1 - src.reduce(function (a, x) { return a * (1 - q1(x[0], x[1], x[2])); }, 1) : 0;
+        p3 *= prob;
+        aptDetail.push({ dim: d[0], name: d[1], prob: prob, pts: 0 });
       });
-      var prob = src.length ? 1 - src.reduce(function (a, x) { return a * (1 - q1(x[0], x[1], x[2])); }, 1) : 0;
-      p3 *= prob;
-      aptDetail.push({ dim: d[0], name: d[1], prob: prob, pts: 0 });
-    });
-    aptDetail.forEach(function (x) { x.pts = (P.aptW[x.dim] || 0) * x.prob + (P.apt3S * p3) / 3; });
-    var apt = aptDetail.reduce(function (a, x) { return a + x.pts; }, 0);
+      aptDetail.forEach(function (x) { x.pts = (P.aptW[x.dim] || 0) * x.prob + (P.apt3S * p3) / 3; });
+      apt = aptDetail.reduce(function (a, x) { return a + x.pts; }, 0);
+      dimNames = new Set(dims.map(function (d) { return d[1]; }));
+    }
     detail.sort(function (a, b) { return scoreOf(b.sid, state.style) - scoreOf(a.sid, state.style) || b.body - a.body; });
     var hitSids = new Set(); W.forEach(function (v, k) { hitSids.add(k); });
-    var dimNames = new Set(dims.map(function (d) { return d[1]; }));
     return { total: white + apt, white: white, apt: apt, detail: detail, hit: detail.length, hitSids: hitSids, dimNames: dimNames };
   }
 
@@ -154,6 +169,8 @@
       (f.factor_info_array || []).forEach(function (it) {
         var meta = FM[it.factor_id];
         if (!meta) return;
+        var cat = meta.skillId != null ? catOf(meta.skillId) : '';
+        if (meta.color === 'white' && cat && !state.cats[cat]) return;
         var slot = fi === 0 ? 'self' : 'anc';
         var g = out[meta.color] || (out[meta.color] = { self: new Map(), anc: new Map() });
         var key = String(it.factor_id);
@@ -164,7 +181,7 @@
           var tier = meta.skillId != null ? tierOf(meta.skillId, state.style) : (isRed || isGene ? 'apt' : '');
           var hit = okSeason && ((meta.skillId != null && hitSids.has(meta.skillId)) || isRed || isGene);
           var score = meta.skillId != null && okSeason ? scoreOf(meta.skillId, state.style) : 0;
-          g[slot].set(key, { id: Number(it.factor_id), name: meta.base, star: meta.star, hit: hit, tier: tier, score: score });
+          g[slot].set(key, { id: Number(it.factor_id), name: meta.base, star: meta.star, hit: hit, tier: tier, score: score, cat: cat });
         }
       });
     });
@@ -262,6 +279,8 @@
     if (state.minSaddle != null) conds.push('胜鞍≥' + state.minSaddle);
     if (state.fRed) conds.push('红=' + state.fRed + '（' + SCOPE_NAME[state.redScope] + '）');
     if (state.fBlue) conds.push('蓝=' + state.fBlue + '（' + SCOPE_NAME[state.blueScope] + '）');
+    if (CATS.some(function (c) { return !state.cats[c[0]]; })) conds.push('类别=' + catSummary());
+    if (state.noApt) conds.push('适性不计分');
     var head = conds.length ? conds.join(' · ') + ' · ' : '';
     el('status').textContent = statusWithCache(head + '命中 ' + pool.length + '/' + state.chara.length + ' 匹 · ' + Math.round(performance.now() - t0) + ' ms · 显示前 ' + top.length + (state.season ? ' · ' + state.season + '季' : ''));
   }
@@ -365,6 +384,22 @@
     el(id).value = def;
   }
 
+  function catSummary() {
+    var on = [];
+    CATS.forEach(function (c) { if (state.cats[c[0]]) on.push(c[1]); });
+    if (on.length === CATS.length) return '全部';
+    if (!on.length) return '无（白因子不计分）';
+    if (on.length <= 2) return on.join('、');
+    return on.length + '/' + CATS.length;
+  }
+  function updateCatSum() { el('catSum').textContent = '技能类别：' + catSummary(); }
+  function setAllCats(v) {
+    CATS.forEach(function (c) { state.cats[c[0]] = v ? 1 : 0; });
+    catBoxes.forEach(function (cb) { cb.checked = !!v; });
+    updateCatSum();
+    computeAndRender();
+  }
+
   function init() {
     D.courses.forEach(function (c) {
       var o = document.createElement('option');
@@ -383,6 +418,30 @@
     fillFacSelect('fBlue', BLUE_FACS);
     fillScopeSelect('fRedScope', state.redScope);
     fillScopeSelect('fBlueScope', state.blueScope);
+    CATS.forEach(function (c) {
+      var lab = document.createElement('label');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.value = c[0]; cb.checked = !!state.cats[c[0]];
+      cb.setAttribute('data-cat', c[0]);
+      catBoxes.push(cb);
+      lab.appendChild(cb);
+      lab.appendChild(document.createTextNode(c[1]));
+      el('catbox').appendChild(lab);
+    });
+    el('catbox').addEventListener('change', function (e) {
+      var t = e.target;
+      if (!t || t.type !== 'checkbox') return;
+      state.cats[t.value] = t.checked ? 1 : 0;
+      updateCatSum();
+      computeAndRender();
+    });
+    el('catAll').addEventListener('click', function () { setAllCats(true); });
+    el('catNone').addEventListener('click', function () { setAllCats(false); });
+    if (document.addEventListener) document.addEventListener('click', function (e) {
+      var p = el('catp');
+      if (p && p.open && !p.contains(e.target)) p.open = false;
+    });
+    updateCatSum();
 
     el('file').addEventListener('change', function (e) {
       var f = e.target.files && e.target.files[0];
@@ -419,6 +478,8 @@
       computeAndRender();
     });
     el('scoreScope').addEventListener('change', function (e) { state.scoreScope = e.target.value; computeAndRender(); });
+    el('noApt').checked = !!state.noApt;
+    el('noApt').addEventListener('change', function (e) { state.noApt = e.target.checked ? 1 : 0; computeAndRender(); });
     el('fRed').addEventListener('change', function (e) { state.fRed = e.target.value; computeAndRender(); });
     el('fBlue').addEventListener('change', function (e) { state.fBlue = e.target.value; computeAndRender(); });
     el('fRedScope').addEventListener('change', function (e) { state.redScope = e.target.value; computeAndRender(); });

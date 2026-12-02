@@ -39,6 +39,8 @@ return [
   '<label>比赛<select id="course"></select></label>',
   '<label>跑法<select id="style"></select></label>',
   '<label>评分口径<select id="scoreScope"><option value="all">本体+祖辈</option><option value="self">只看本体</option><option value="anc">只看祖辈</option></select></label>',
+  '<label class="ck"><input type="checkbox" id="noApt"> 适性不计分</label>',
+  '<details class="catp" id="catp"><summary id="catSum">技能类别：全部</summary><div class="catbox"><div class="catgrid" id="catbox"></div><div class="catbtns"><button type="button" id="catAll">全选</button><button type="button" id="catNone">全不选</button></div></div></details>',
   '<label>显示<input type="number" id="top" value="20" min="1" max="302"></label>',
   '<label>最低胜鞍<input type="number" id="minSaddle" value="20" min="0" placeholder="不限"></label>',
   '<span id="status">待选择种马信息文件</span>',
